@@ -6,6 +6,7 @@
     "props-ground-2": {
       "approved_by_eye": "17.11.2026",
       "background": "checkerboard",
+      "holes": [[568, 282], [549, 335]],
       "extra_colors": 4,
       "figures": ["stump", "mushrooms", "signpost", "gnome", "hedgehog-curled", "bonfire", "sword-in-stone", "magic-ore"]
     }

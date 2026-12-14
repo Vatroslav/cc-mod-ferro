@@ -21,7 +21,8 @@ fully opaque or fully clear pixels, its size, its place.
 
 A sheet ChatGPT drew on its own, unasked, can still come in when Vatra approves it by eye
 (`props-ground-2`, 17.11.2026). Its spec may say how it differs: `background: "checkerboard"` for
-ChatGPT's drawn picture of transparency instead of magenta, `extra_colors` for small parts in a colour
+ChatGPT's drawn picture of transparency instead of magenta (with `holes` for the gaps inside a figure
+where it shows through), `extra_colors` for small parts in a colour
 of their own that the figure's 20 colours miss (the blue gem on the sword in the stone, three pixels,
 went grey), and `figures` to name every figure of the sheet in order when the registry uses only
 some of them (its hedgehog was not readable and is drawn again on a sheet of its own).
@@ -115,15 +116,19 @@ def native_check(img: np.ndarray, p: dict) -> tuple[list[str], np.ndarray | None
     return problems, out
 
 
-def checkerboard_mask(rgb: np.ndarray) -> np.ndarray:
+def checkerboard_mask(rgb: np.ndarray, holes: list[list[int]] = ()) -> np.ndarray:
     """A drawn checkerboard, ChatGPT's picture of transparency: the light grey and white squares
     connected to the edge of the image. Light grey inside a figure (a beard, a mushroom's spots) is
-    not connected to it, so it stays."""
+    not connected to it, so it stays. A gap inside a figure where the checkerboard shows through
+    (between the mushrooms' stems, 14.12.2026) is not connected to the edge either, so the sheet
+    names a source point [x, y] in each such patch (`holes`), and those patches go too."""
     a = rgb.astype(int)
     light = (a.max(2) - a.min(2) < 14) & (a.min(2) > 205)
     lab, _ = ndimage.label(light)
     edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
-    return np.isin(lab, edge[edge > 0])
+    inside = [lab[y, x] for x, y in holes]
+    assert all(inside), f"a hole point is not on the checkerboard: {[h for h, i in zip(holes, inside) if not i]}"
+    return np.isin(lab, np.concatenate([edge[edge > 0], inside]))
 
 
 def figures(rgb: np.ndarray, bg: np.ndarray) -> list[tuple[tuple[slice, slice], np.ndarray]]:
@@ -287,7 +292,7 @@ def main() -> None:
             continue
         rgb = np.asarray(Image.open(SRC / f"{sheet}.png").convert("RGB"))
         if spec.get("background") == "checkerboard":
-            bg = checkerboard_mask(rgb)
+            bg = checkerboard_mask(rgb, spec.get("holes", []))
         else:
             bg = background_mask(rgb)
             bg |= fringe_mask(rgb, bg)
