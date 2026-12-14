@@ -135,8 +135,8 @@ SLEEP_INTRO_S = sum(s for _, s in SLEEP_INTRO)
 # others in preview/<name>-run.svg and <name>-sleep.svg.
 BACKGROUNDS = {"meadow": "the meadow", "autumn": "the autumn meadow", "winter": "the winter meadow"}
 # The backgrounds the mod picks from; the others are built and previewed, but not in scene.ts.
-# Winter is switched off for now (Vatra, 4.10.2026).
-IN_MOD = ["meadow", "autumn"]
+# Winter was switched off on 4.10.2026 and on again on 14.12.2026 (Vatra).
+IN_MOD = ["meadow", "autumn", "winter"]
 
 Z_GLYPH = ["####", "..#.", ".#..", "####"]
 
