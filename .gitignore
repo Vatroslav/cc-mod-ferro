@@ -26,3 +26,7 @@ secrets/
 # PixelLab candidates, only for viewing (tools/pixellab.py writes them)
 preview/pixellab/
 preview/pixellab.html
+
+# the nose-down walk as a puppet, compared with the old one, only for viewing (tools/sniff_walk.py)
+preview/sniff-walk/
+preview/sniff-walk.html

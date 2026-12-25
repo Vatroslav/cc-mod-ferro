@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Nose-down walk: ChatGPT and puppet</title>
+<style>
+  body { margin: 24px; background: #111; color: #eee; font: 15px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  .walks { display: flex; flex-wrap: wrap; gap: 24px; }
+  canvas, img { display: block; image-rendering: pixelated; }
+  .walks canvas + canvas { margin-top: 12px; }
+  label { display: inline-block; margin: 16px 0; }
+  .strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+  .strip img { width: 228px; background: #78aa5a; }
+</style>
+<h1>Nose-down walk</h1>
+<div class="walks">
+  <section><h2>Old: ChatGPT, 4 frames (rejected)</h2><canvas id="old-large"></canvas><canvas id="old-band"></canvas></section>
+  <section><h2>New: puppet, 8 frames</h2><canvas id="new-large"></canvas><canvas id="new-band"></canvas></section>
+</div>
+<label><input type="checkbox" id="slow"> Slow motion (4x slower)</label>
+<h2>Old frames</h2><div class="strip" id="old-strip"></div>
+<h2>New frames</h2><div class="strip" id="new-strip"></div>
+<script>
+const NEW = /*NEW*/null;
+const DIR = "sniff-walk/";
+const SKY = "#59b9fd", TILE = 154, SKY_H = 20, BACK_H = 35, HEIGHT = 82, CLOUDS = 4, BACK_RATIO = 0.35;
+// the old walk at the speed and the tempo it was rejected with
+const walks = {
+  old: { frames: 4, frame_s: 0.22, speed: 20 },
+  new: NEW,
+};
+const picture = name => new Promise((done, fail) => {
+  const img = new Image();
+  img.onload = () => done(img);
+  img.onerror = () => fail(new Error("missing " + name));
+  img.src = DIR + name;
+});
+// large: only the dog and the grass, 6 screen pixels per pixel; band: the size in Claude Code, 2
+const VIEWS = { large: { zoom: 6, w: 100, top: 32 }, band: { zoom: 2, w: 300, top: 0 } };
+
+async function start() {
+  const layers = {};
+  for (const l of ["clouds", "back", "ground"]) layers[l] = await picture(`meadow-${l}.png`);
+  for (const [name, walk] of Object.entries(walks)) {
+    walk.images = [];
+    for (let i = 0; i < walk.frames; i++) {
+      const img = await picture(`${name}-${i}.png`);
+      walk.images.push(img);
+      document.getElementById(`${name}-strip`).append(img.cloneNode());
+    }
+  }
+  const slow = document.getElementById("slow");
+  let t = 0, last = performance.now();
+  const row = (ctx, img, y, moved, w) => {
+    for (let x = -(moved % TILE); x < w; x += TILE) ctx.drawImage(img, x, y);
+  };
+  function draw(now) {
+    t += (now - last) / 1000 / (slow.checked ? 4 : 1);
+    last = now;
+    for (const [name, walk] of Object.entries(walks)) {
+      for (const [view, { zoom, w, top }] of Object.entries(VIEWS)) {
+        const canvas = document.getElementById(`${name}-${view}`);
+        if (canvas.width !== w * zoom) { canvas.width = w * zoom; canvas.height = (HEIGHT - top) * zoom; }
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.setTransform(zoom, 0, 0, zoom, 0, -top * zoom);
+        ctx.fillStyle = SKY;
+        ctx.fillRect(0, 0, w, HEIGHT);
+        const moved = t * walk.speed;
+        row(ctx, layers.clouds, 0, t * CLOUDS, w);
+        row(ctx, layers.back, SKY_H, moved * BACK_RATIO, w);
+        row(ctx, layers.ground, SKY_H + BACK_H, moved, w);
+        const dog = walk.images[Math.floor(t / walk.frame_s) % walk.frames];
+        ctx.drawImage(dog, Math.floor((w - dog.width) / 2) + 4, HEIGHT - dog.height - 2);
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+}
+start();
+</script>
+</html>
